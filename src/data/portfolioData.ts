@@ -159,24 +159,27 @@ export const ABOUT_TEXT =
 // 5. FLOATING TECHNOLOGY & ANIMATED TICKER
 // ==========================================
 export const TECH_ROW_TOP: TechItem[] = [
-  { name: 'Amazon AWS', category: 'Cloud & Tech', iconKey: 'aws', url: AWS_URL, isLink: true },
-  { name: 'C', category: 'Programming', iconKey: 'c' },
-  { name: 'Data Structures', category: 'Core', iconKey: 'datastructures' },
-  { name: 'BigCrowd', category: 'Cloud & Tech', iconKey: 'bigcrowd', url: BIGCROWD_URL, isLink: true },
-  { name: 'Java', category: 'Programming', iconKey: 'java' },
-  { name: 'GitHub', category: 'Development', iconKey: 'github', url: 'https://github.com/atikrh-beep', isLink: true },
-  { name: 'APIs', category: 'Systems', iconKey: 'api' },
-  { name: 'VS Code', category: 'Development', iconKey: 'vscode' },
+  { name: 'Amazon AWS', description: 'Cloud & infrastructure', category: 'Cloud & Tech', iconKey: 'aws' },
+  { name: 'TypeScript', description: 'Typed programming language', category: 'Programming', iconKey: 'typescript' },
+  { name: 'C', description: 'Systems programming language', category: 'Programming', iconKey: 'c' },
+  { name: 'Data Structures', description: 'Core computer science', category: 'Core', iconKey: 'datastructures' },
+  { name: 'BigCrowd', description: 'Cloud & tech platform', category: 'Cloud & Tech', iconKey: 'bigcrowd' },
+  { name: 'GitHub', description: 'Version control & code', category: 'Development', iconKey: 'github' },
+  { name: 'Node.js', description: 'JavaScript runtime', category: 'Systems', iconKey: 'nodejs' },
+  { name: 'Arduino', description: 'Embedded prototyping', category: 'Development', iconKey: 'arduino' },
+  { name: 'OOP', description: 'Object-oriented design', category: 'Core', iconKey: 'oop' },
 ];
 
 export const TECH_ROW_BOTTOM: TechItem[] = [
-  { name: 'Toph', category: 'Cloud & Tech', iconKey: 'top', url: TOPH_URL, isLink: true },
-  { name: 'C++', category: 'Programming', iconKey: 'cpp' },
-  { name: 'Algorithms', category: 'Core', iconKey: 'algorithms' },
-  { name: 'Arduino', category: 'Development', iconKey: 'arduino' },
-  { name: 'OOP', category: 'Core', iconKey: 'oop' },
-  { name: 'Telegram Bot Dev', category: 'Systems', iconKey: 'telegram' },
-  { name: 'Replit', category: 'Development', iconKey: 'replit' },
+  { name: 'React', description: 'JavaScript UI library', category: 'Development', iconKey: 'react' },
+  { name: 'Java', description: 'Programming language', category: 'Programming', iconKey: 'java' },
+  { name: 'C++', description: 'Competitive & systems language', category: 'Programming', iconKey: 'cpp' },
+  { name: 'Algorithms', description: 'Problem solving & logic', category: 'Core', iconKey: 'algorithms' },
+  { name: 'VS Code', description: 'Code editor', category: 'Development', iconKey: 'vscode' },
+  { name: 'Replit', description: 'Online development platform', category: 'Development', iconKey: 'replit' },
+  { name: 'APIs', description: 'System integrations', category: 'Systems', iconKey: 'api' },
+  { name: 'Telegram Bot Dev', description: 'Bot automation', category: 'Systems', iconKey: 'telegram' },
+  { name: 'Toph', description: 'Competitive coding judge', category: 'Cloud & Tech', iconKey: 'top' },
 ];
 
 // ==========================================
@@ -253,3 +256,16 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
     skills: ['APIs', 'Telegram Bot Development', 'Amazon AWS']
   }
 ];
+
+// ==========================================
+// 8. END-OF-PAGE CLOSING NOTE
+// ==========================================
+export const CLOSING_NOTE = {
+  lines: [
+    "You made it to the end.",
+    "Build something small today.",
+    "Ship it tomorrow."
+  ],
+  signoff: "Atikur Rahman · Dhaka"
+};
+

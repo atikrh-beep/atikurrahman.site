@@ -1,57 +1,64 @@
 import React from 'react';
-import { FULL_NAME, UNIVERSITY_NAME, UNIVERSITY_DEPARTMENT } from '../data/portfolioData.ts';
-import { SignatureFooter } from './SignatureFooter.tsx';
+import { FULL_NAME } from '../data/portfolioData.ts';
+import { EndNote } from './EndNote.tsx';
+import { useRouter } from '../context/RouterContext.tsx';
 
-interface FooterProps {
-  revealProgress?: number;
-  useStickyCurtain?: boolean;
-  footerRef?: React.RefObject<HTMLElement | null>;
-}
+export const Footer: React.FC = () => {
+  const { activeRoute, navigate } = useRouter();
 
-export const Footer: React.FC<FooterProps> = ({
-  revealProgress = 1,
-  useStickyCurtain = false,
-  footerRef,
-}) => {
+  const handleRouteNavigate = (path: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    navigate(path);
+  };
+
+  const navLinkClass =
+    'text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors duration-150 focus:outline-none focus-visible:underline';
+
   return (
-    <footer
-      ref={footerRef}
-      className={`w-full bg-[var(--bg-page)] transition-colors duration-500 ${
-        useStickyCurtain ? 'sticky bottom-0 z-0' : 'relative z-0'
-      }`}
-    >
-      <div className="site-container pt-6 sm:pt-8 pb-28">
-        <SignatureFooter
-          revealProgress={revealProgress}
-          isCurtainOpen={!useStickyCurtain || revealProgress > 0.01}
-        />
+    <footer className="site-container pt-6 sm:pt-8 pb-28">
+      <EndNote />
 
-        {/* 
-          Minimal Two-Column Footer Row:
-          - LEFT SIDE: Daffodil International University / Computer Science and Engineering
-          - RIGHT SIDE: © 2026 Atikur Rahman / Built with curiosity & code.
-        */}
-        <div className="mt-6 sm:mt-8 flex flex-row items-baseline justify-between gap-2.5 sm:gap-6 select-none">
-          {/* Left Side: Subtle University Personal Identity */}
-          <div className="space-y-0.5 sm:space-y-1 shrink-0 max-w-[50%] sm:max-w-none">
-            <p className="font-medium text-[var(--text-primary)] tracking-tight text-[9px] xs:text-[10px] sm:text-xs leading-tight">
-              {UNIVERSITY_NAME}
-            </p>
-            <p className="text-[8px] xs:text-[9px] sm:text-[11px] text-[var(--text-muted)] font-mono leading-tight">
-              {UNIVERSITY_DEPARTMENT}
-            </p>
-          </div>
+      {/* Minimalist Horizontal Footer Bar */}
+      <div className="mt-6 sm:mt-8 pt-5 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="font-normal text-[var(--text-muted)] tracking-tight text-xs leading-tight m-0 select-none">
+          © 2026 {FULL_NAME}
+        </p>
 
-          {/* Right Side: Copyright & Motto */}
-          <div className="space-y-0.5 sm:space-y-1 text-right shrink-0 max-w-[50%] sm:max-w-none">
-            <p className="font-normal text-[var(--text-body)] tracking-tight text-[9px] xs:text-[10px] sm:text-xs leading-tight">
-              © 2026 {FULL_NAME}
-            </p>
-            <p className="text-[8px] xs:text-[9px] sm:text-[11px] text-[var(--text-muted)] leading-tight">
-              Built with curiosity & code.
-            </p>
-          </div>
-        </div>
+        <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-4 sm:gap-5">
+          <a
+            href="/"
+            onClick={handleRouteNavigate('/')}
+            aria-current={activeRoute === 'home' ? 'page' : undefined}
+            className={navLinkClass}
+          >
+            Home
+          </a>
+          <a
+            href="/notes"
+            onClick={handleRouteNavigate('/notes')}
+            aria-current={activeRoute === 'notes' ? 'page' : undefined}
+            className={navLinkClass}
+          >
+            Notes
+          </a>
+          <a
+            href="/code"
+            onClick={handleRouteNavigate('/code')}
+            aria-current={activeRoute === 'code' ? 'page' : undefined}
+            className={navLinkClass}
+          >
+            Programming
+          </a>
+          <a
+            href="/rss.xml"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={navLinkClass}
+          >
+            RSS
+          </a>
+        </nav>
       </div>
     </footer>
   );

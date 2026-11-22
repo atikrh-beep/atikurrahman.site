@@ -12,7 +12,6 @@
     --border-subtle: rgba(255, 255, 255, 0.08);
     --border-hover: rgba(255, 255, 255, 0.16);
     --accent-tint: rgba(255, 255, 255, 0.04);
-    --signature-color: #E5E7EB;
   }
 
   html.light {
@@ -25,7 +24,6 @@
     --border-subtle: #E5E5E5;
     --border-hover: #D4D4D4;
     --accent-tint: rgba(0, 0, 0, 0.02);
-    --signature-color: #171717;
   }
 
   html, body {
@@ -87,13 +85,34 @@
 }
 
 .animate-ticker-reverse {
-  animation: ticker-reverse 38s linear infinite;
+  animation: ticker-reverse 42s linear infinite;
   will-change: transform;
 }
 
 .animate-ticker-forward {
-  animation: ticker-forward 38s linear infinite;
+  animation: ticker-forward 42s linear infinite;
   will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ticker-reverse,
+  .animate-ticker-forward {
+    animation: none;
+    will-change: auto;
+  }
+
+  .ticker-track {
+    width: 100% !important;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  .ticker-duplicate {
+    display: none !important;
+  }
 }
 
 /* Radial theme transition clip path */
@@ -136,4 +155,91 @@
 
 .animate-fade-in {
   animation: fade-in 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* End-of-Page Closing Note */
+.end-note {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 20px;
+  min-height: 240px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+@media (min-width: 768px) {
+  .end-note {
+    min-height: 300px;
+  }
+}
+
+.end-note-line {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 300;
+  font-size: clamp(20px, 5vw, 26px);
+  line-height: 1.35;
+  margin: 0;
+  color: #efe7d6;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.9s, transform 0.9s;
+  transition-delay: 0s;
+}
+
+html.light .end-note-line {
+  color: var(--text-primary);
+}
+
+.end-note.on .end-note-line {
+  opacity: 1;
+  transform: none;
+}
+
+.end-note.on .end-note-line:nth-child(1) {
+  transition-delay: 0s;
+}
+
+.end-note.on .end-note-line:nth-child(2) {
+  transition-delay: 0.5s;
+}
+
+.end-note.on .end-note-line:nth-child(3) {
+  transition-delay: 1s;
+}
+
+.end-note-signoff {
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 0;
+  color: var(--text-muted);
+  text-align: center;
+  opacity: 0;
+  transition: opacity 1s;
+  transition-delay: 0s;
+}
+
+.end-note.on .end-note-signoff {
+  opacity: 1;
+  transition-delay: 1.6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .end-note-line,
+  .end-note-signoff {
+    transform: none;
+    transition: none;
+    transition-delay: 0s;
+  }
+
+  .end-note.on .end-note-line,
+  .end-note.on .end-note-signoff {
+    opacity: 1;
+    transition-delay: 0s;
+  }
 }

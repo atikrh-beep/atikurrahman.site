@@ -40,32 +40,12 @@ export const RoboticsPage: React.FC<RoboticsPageProps> = ({ onBackToHome }) => {
           </h1>
         </ScrollReveal>
 
-        {/* Minimal, elegant under development message matching Notes page */}
+        {/* Simple empty-state message */}
         <ScrollReveal variant="fade-up" delay={140} duration={650}>
-          <div className="space-y-4 max-w-2xl">
-            <h2 className="text-xl sm:text-2xl font-medium tracking-tight text-[var(--text-primary)] font-serif italic">
-              IoT & Robotics — Under Development.
-            </h2>
-            <p className="text-sm sm:text-[15px] text-[var(--text-body)] leading-relaxed font-normal">
-              Robotics systems, microcontroller architectures, sensor integration experiments, and future embedded hardware projects will appear here as builds are completed and documented.
-            </p>
-          </div>
+          <p className="text-sm sm:text-[15px] text-[var(--text-body)] leading-relaxed font-normal max-w-2xl">
+            No projects added yet.
+          </p>
         </ScrollReveal>
-
-        {/* Intentional Under-Development Status Notice */}
-        <ScrollReveal variant="fade-up" delay={200} duration={700}>
-          <div className="mt-8 p-5 sm:p-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 backdrop-blur-sm max-w-xl space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-sky-400/80 animate-pulse" />
-              <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
-                Status: In Preparation
-              </span>
-            </div>
-            <p className="text-xs sm:text-[13px] text-[var(--text-muted)] leading-relaxed font-normal">
-              Physical microcontroller builds, hardware schematics, and sensor control routines are currently in development.
-            </p>
-          </div>
-      </ScrollReveal>
     </div>
   );
 };

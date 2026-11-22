@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!rss\\.xml).*)",
       "destination": "/index.html"
     }
   ]

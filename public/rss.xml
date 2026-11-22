@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Atikur Rahman — Portfolio &amp; Notes</title>
+    <link>https://atikurrahmansite.vercel.app/</link>
+    <description>Personal portfolio of Atikur Rahman — Exploring Computer Science, Problem Solving, AI &amp; Innovative Technology.</description>
+    <language>en</language>
+    <atom:link href="https://atikurrahmansite.vercel.app/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Home — Atikur Rahman</title>
+      <link>https://atikurrahmansite.vercel.app/</link>
+      <guid>https://atikurrahmansite.vercel.app/</guid>
+      <description>Computer Science and Engineering student at Daffodil International University exploring algorithms, programming, and emerging technologies.</description>
+    </item>
+    <item>
+      <title>Notes — Knowledge &amp; Perspectives</title>
+      <link>https://atikurrahmansite.vercel.app/notes</link>
+      <guid>https://atikurrahmansite.vercel.app/notes</guid>
+      <description>Personal reflections, Java programming notes, and foundational computer science concepts.</description>
+    </item>
+    <item>
+      <title>Programming — Competitive Problem Solving</title>
+      <link>https://atikurrahmansite.vercel.app/code</link>
+      <guid>https://atikurrahmansite.vercel.app/code</guid>
+      <description>Solving algorithmic challenges, participating in timed contests, and mastering data structures.</description>
+    </item>
+    <item>
+      <title>IoT &amp; Robotics — Hardware &amp; Embedded Systems</title>
+      <link>https://atikurrahmansite.vercel.app/robotics</link>
+      <guid>https://atikurrahmansite.vercel.app/robotics</guid>
+      <description>Robotics systems, microcontroller architectures, and sensor integration experiments.</description>
+    </item>
+  </channel>
+</rss>

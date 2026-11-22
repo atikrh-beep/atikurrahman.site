@@ -7,6 +7,7 @@ export interface SocialLink {
 
 export interface TechItem {
   name: string;
+  description?: string;
   category: 'Cloud & Tech' | 'Programming' | 'Core' | 'Development' | 'Systems';
   iconKey: string;
   url?: string;

@@ -6,12 +6,14 @@ import {
 } from '../data/portfolioData.ts';
 import { VJudgeIcon, TophIcon, BeecrowdIcon } from './Icons.tsx';
 import { ScrollReveal } from './ScrollReveal.tsx';
+import { useRouter } from '../context/RouterContext.tsx';
 
 interface ProgrammingPageProps {
   onBackToHome?: () => void;
 }
 
 export const ProgrammingPage: React.FC<ProgrammingPageProps> = ({ onBackToHome }) => {
+  const { navigate } = useRouter();
   const getPlatformIcon = (iconKey: string) => {
     switch (iconKey) {
       case 'vjudge':
@@ -31,37 +33,27 @@ export const ProgrammingPage: React.FC<ProgrammingPageProps> = ({ onBackToHome }
       aria-label="Programming Page"
     >
       {/* Editorial Page Heading */}
-      <div className="space-y-3 mb-10 sm:mb-12">
-        {onBackToHome && (
-          <ScrollReveal variant="fade-up" duration={500}>
-            <button
-              type="button"
-              onClick={onBackToHome}
-              className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors duration-150 mb-3 cursor-pointer select-none focus:outline-none focus-visible:underline"
-            >
-              <span>←</span>
-              <span>Back to Home</span>
-            </button>
-          </ScrollReveal>
-        )}
-
-        <div>
-          <ScrollReveal variant="mask-up" delay={40} duration={650}>
-            <span className="inline-block text-xs uppercase tracking-widest font-mono text-[var(--text-muted)] select-none">
-              Competitive Problem Solving
-            </span>
-          </ScrollReveal>
-        </div>
+      <div className="mb-10 sm:mb-12">
+        <ScrollReveal variant="fade-up" duration={500}>
+          <button
+            type="button"
+            onClick={() => (onBackToHome ? onBackToHome() : navigate('/'))}
+            className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors duration-150 mb-6 cursor-pointer select-none focus:outline-none focus-visible:underline"
+          >
+            <span aria-hidden="true">←</span>
+            <span>Back to Home</span>
+          </button>
+        </ScrollReveal>
 
         <ScrollReveal variant="mask-up" delay={80} duration={700}>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight text-[var(--text-primary)] leading-[1.15]">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight text-[var(--text-primary)] leading-[1.15] mb-3">
             Programming
           </h1>
         </ScrollReveal>
 
         {/* Short & elegant description */}
         <ScrollReveal variant="fade-up" delay={140} duration={650}>
-          <p className="text-sm sm:text-[15px] text-[var(--text-body)] font-normal leading-relaxed max-w-2xl pt-1">
+          <p className="text-sm sm:text-[15px] text-[var(--text-body)] font-normal leading-relaxed max-w-2xl">
             {PROGRAMMING_DESCRIPTION}
           </p>
         </ScrollReveal>
@@ -69,30 +61,24 @@ export const ProgrammingPage: React.FC<ProgrammingPageProps> = ({ onBackToHome }
 
       {/* 
         PROGRAMMING STATISTICS BAR:
-        - Exactly one minimalistic horizontal statistics bar
-        - Exactly three separate statistic sections:
-            120 Problems Solved | 4 Contests Participated | 3 Platforms
-        - Subtle, elegant vertical divider lines between them
+        - Compact horizontal editorial metrics bar preserving exact values & labels
       */}
       <ScrollReveal variant="fade-up" delay={180} duration={700} className="mb-12 sm:mb-14">
-        <div className="grid grid-cols-1 sm:grid-cols-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)] select-none">
-          {PROGRAMMING_STATS.map((stat, idx) => (
+        <dl className="grid grid-cols-1 sm:grid-cols-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)] select-none m-0">
+          {PROGRAMMING_STATS.map((stat) => (
             <div
               key={stat.id}
-              className="group p-5 sm:p-6 flex flex-col justify-center transition-colors duration-200 hover:bg-[var(--accent-tint)] cursor-default"
-              style={{
-                transitionDelay: `${idx * 60}ms`,
-              }}
+              className="px-5 py-4 sm:px-6 sm:py-5 flex sm:flex-col items-baseline sm:items-start justify-between sm:justify-center gap-2 transition-colors duration-200 hover:bg-[var(--accent-tint)] cursor-default"
             >
-              <span className="text-xl sm:text-2xl md:text-3xl font-semibold tracking-tight text-[var(--text-primary)] font-mono leading-none mb-1.5 transition-transform duration-200 group-hover:translate-x-0.5">
-                {stat.value}
-              </span>
-              <span className="text-[11px] font-mono text-[var(--text-muted)] tracking-tight">
+              <dt className="text-[11px] uppercase tracking-wider font-mono text-[var(--text-muted)] order-2 sm:order-1">
                 {stat.label}
-              </span>
+              </dt>
+              <dd className="m-0 text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)] font-mono tabular-nums leading-none order-1 sm:order-2">
+                {stat.value}
+              </dd>
             </div>
           ))}
-        </div>
+        </dl>
       </ScrollReveal>
 
       {/* 

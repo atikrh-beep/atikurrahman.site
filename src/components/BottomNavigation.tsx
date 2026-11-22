@@ -35,18 +35,17 @@ interface NavItemConfig {
   routeMatch?: AppRoute;
 }
 
-const PORTFOLIO_COPY_URL = 'https://atikurrahmansite.vercel.app/';
+const CONTACT_EMAIL_HREF = 'mailto:www.atik9909@gmail.com?subject=Email';
 
 export const BottomNavigation: React.FC = () => {
   const { activeRoute, navigate } = useRouter();
   const [hoveredItem, setHoveredItem] = useState<NavTarget | null>(null);
-  const [showTopNotification, setShowTopNotification] = useState<boolean>(false);
 
   const dockRef = useRef<HTMLDivElement>(null);
-  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const itemRefs = useRef<(HTMLElement | null)[]>([]);
   const [indicatorLeft, setIndicatorLeft] = useState<number | null>(null);
   const [isIndicatorVisible, setIsIndicatorVisible] = useState<boolean>(false);
-  const copyTimeoutRef = useRef<number | null>(null);
+  const [hasInitializedIndicator, setHasInitializedIndicator] = useState<boolean>(false);
 
   // Exactly five icons in required order:
   // 1. Home (Pentagon-shaped house silhouette)
@@ -87,7 +86,7 @@ export const BottomNavigation: React.FC = () => {
   ];
 
   // Active route target
-  const activeTarget: NavTarget | null = 
+  const activeTarget: NavTarget | null =
     activeRoute === 'home' || activeRoute === 'notes' || activeRoute === 'code' || activeRoute === 'robotics'
       ? activeRoute
       : null;
@@ -95,86 +94,67 @@ export const BottomNavigation: React.FC = () => {
   // The indicator smoothly follows the hovered icon, returning to the active icon on mouse leave
   const currentTarget: NavTarget | null = hoveredItem || activeTarget;
 
-  // Compute horizontal center position of the single circular indicator dot
+  // Compute horizontal center position of the single circular indicator dot inside dock padding box
   const updateDotPosition = useCallback(() => {
-    if (!currentTarget || !dockRef.current) {
+    const dockEl = dockRef.current;
+    if (!currentTarget || !dockEl) {
       setIsIndicatorVisible(false);
       return;
     }
 
-    const targetIndex = navItems.findIndex((item) => item.id === currentTarget);
+    const targetIndex =
+      currentTarget === 'home'
+        ? 0
+        : currentTarget === 'notes'
+          ? 1
+          : currentTarget === 'code'
+            ? 2
+            : currentTarget === 'robotics'
+              ? 3
+              : currentTarget === 'contact'
+                ? 4
+                : -1;
 
     if (targetIndex !== -1) {
       const buttonEl = itemRefs.current[targetIndex];
       if (buttonEl) {
-        const dockRect = dockRef.current.getBoundingClientRect();
+        const dockRect = dockEl.getBoundingClientRect();
         const btnRect = buttonEl.getBoundingClientRect();
-        const center = btnRect.left - dockRect.left + btnRect.width / 2;
+        const center = btnRect.left - (dockRect.left + dockEl.clientLeft) + btnRect.width / 2;
         setIndicatorLeft(center);
         setIsIndicatorVisible(true);
+        if (!hasInitializedIndicator) {
+          requestAnimationFrame(() => setHasInitializedIndicator(true));
+        }
         return;
       }
     }
 
     setIsIndicatorVisible(false);
-  }, [currentTarget, navItems]);
+  }, [currentTarget, hasInitializedIndicator]);
 
   useEffect(() => {
-    updateDotPosition();
+    const rafId = window.requestAnimationFrame(updateDotPosition);
+    return () => window.cancelAnimationFrame(rafId);
   }, [updateDotPosition]);
 
   useEffect(() => {
     const handleResize = () => updateDotPosition();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener('resize', handleResize, { passive: true });
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && dockRef.current) {
+      resizeObserver = new ResizeObserver(handleResize);
+      resizeObserver.observe(dockRef.current);
+    }
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      resizeObserver?.disconnect();
+    };
   }, [updateDotPosition]);
 
-  // Robust Clipboard copy handler for @ contact icon:
-  // Copies URL, and triggers the top-of-screen notification only on success
-  const handleCopyContact = async () => {
-    if (copyTimeoutRef.current) {
-      window.clearTimeout(copyTimeoutRef.current);
-    }
-
-    let success = false;
-
-    if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
-      try {
-        await navigator.clipboard.writeText(PORTFOLIO_COPY_URL);
-        success = true;
-      } catch (_) {
-        success = false;
-      }
-    }
-
-    // Fallback using textarea for iframe environments
-    if (!success) {
-      try {
-        const textArea = document.createElement('textarea');
-        textArea.value = PORTFOLIO_COPY_URL;
-        textArea.style.position = 'fixed';
-        textArea.style.left = '-9999px';
-        textArea.style.top = '-9999px';
-        document.body.appendChild(textArea);
-        textArea.focus();
-        textArea.select();
-        success = document.execCommand('copy');
-        document.body.removeChild(textArea);
-      } catch (_) {
-        success = false;
-      }
-    }
-
-    // Show top-center notification ONLY upon successful clipboard copying
-    if (success) {
-      setShowTopNotification(true);
-      copyTimeoutRef.current = window.setTimeout(() => {
-        setShowTopNotification(false);
-      }, 2000);
-    }
-  };
-
-  const handleItemClick = (item: NavItemConfig) => {
+  const handleRouteClick = (item: NavItemConfig) => {
     switch (item.id) {
       case 'home':
         navigate('/');
@@ -188,97 +168,99 @@ export const BottomNavigation: React.FC = () => {
       case 'robotics':
         navigate('/robotics');
         break;
-      case 'contact':
-        handleCopyContact();
-        break;
     }
   };
 
   return (
-    <>
-      {/* Top-of-screen notification after successful clipboard copy */}
-      {showTopNotification && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed top-5 sm:top-6 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full border border-[var(--border-hover)] bg-[var(--bg-surface-elevated)]/95 text-[var(--text-primary)] text-xs font-mono font-medium shadow-xl shadow-black/10 backdrop-blur-md flex items-center gap-2 animate-fade-in pointer-events-none select-none"
-        >
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
-          <span>Copied to clipboard</span>
-        </div>
-      )}
-
-      {/* Compact Floating Navigation Capsule */}
-      <nav
-        role="navigation"
-        aria-label="Floating Navigation Capsule"
-        className="fixed bottom-5 sm:bottom-6 left-1/2 z-50 select-none pointer-events-auto -translate-x-1/2"
+    <nav
+      role="navigation"
+      aria-label="Floating Navigation Capsule"
+      className="fixed bottom-5 sm:bottom-6 left-1/2 z-50 select-none pointer-events-auto -translate-x-1/2"
+    >
+      <div 
+        ref={dockRef}
+        onMouseLeave={() => setHoveredItem(null)}
+        className="relative flex items-center gap-2 sm:gap-3 px-3.5 py-1 sm:px-4 sm:py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 backdrop-blur-md shadow-lg shadow-black/20"
       >
-        <div 
-          ref={dockRef}
-          onMouseLeave={() => setHoveredItem(null)}
-          className="relative flex items-center gap-2 sm:gap-3 px-3.5 py-1 sm:px-4 sm:py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 backdrop-blur-md shadow-lg shadow-black/20"
-        >
-          {navItems.map((item, index) => {
-            const isActive = item.routeMatch && activeRoute === item.routeMatch;
-            const isHovered = hoveredItem === item.id;
+        {navItems.map((item, index) => {
+          const isActive = item.routeMatch && activeRoute === item.routeMatch;
+          const isHovered = hoveredItem === item.id;
+          const sharedItemClass = `relative w-[34px] h-8 sm:w-9 sm:h-[34px] rounded-full inline-flex items-center justify-center transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--text-primary)] ${
+            isActive
+              ? 'text-[var(--text-primary)]'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+          }`;
 
-            return (
-              <div key={item.id} className="relative flex flex-col items-center">
-                {/* Elegant plain text tooltip above hovered icon */}
-                {isHovered && (
-                  <div
-                    role="tooltip"
-                    className="absolute -top-7 sm:-top-8 left-1/2 -translate-x-1/2 text-[11px] font-mono font-medium tracking-tight text-[var(--text-primary)] pointer-events-none whitespace-nowrap animate-fade-in drop-shadow-sm select-none"
-                  >
-                    {item.tooltip}
-                  </div>
-                )}
+          return (
+            <div key={item.id} className="relative flex flex-col items-center">
+              {/* Elegant plain text tooltip above hovered icon */}
+              {isHovered && (
+                <div
+                  role="tooltip"
+                  className="absolute -top-7 sm:-top-8 left-1/2 -translate-x-1/2 text-[11px] font-mono font-medium tracking-tight text-[var(--text-primary)] pointer-events-none whitespace-nowrap animate-fade-in drop-shadow-sm select-none"
+                >
+                  {item.tooltip}
+                </div>
+              )}
 
+              {item.id === 'contact' ? (
+                <a
+                  ref={(el) => {
+                    itemRefs.current[index] = el;
+                  }}
+                  href={CONTACT_EMAIL_HREF}
+                  onMouseEnter={() => setHoveredItem(item.id)}
+                  onMouseMove={() => setHoveredItem(item.id)}
+                  onFocus={() => setHoveredItem(item.id)}
+                  onBlur={() => setHoveredItem(null)}
+                  aria-label="Send email to www.atik9909@gmail.com"
+                  className={sharedItemClass}
+                >
+                  {item.icon}
+                </a>
+              ) : (
                 <button
                   ref={(el) => {
                     itemRefs.current[index] = el;
                   }}
                   type="button"
-                  onClick={() => handleItemClick(item)}
+                  onClick={() => handleRouteClick(item)}
                   onMouseEnter={() => setHoveredItem(item.id)}
                   onMouseMove={() => setHoveredItem(item.id)}
                   onFocus={() => setHoveredItem(item.id)}
                   onBlur={() => setHoveredItem(null)}
                   aria-label={item.tooltip}
-                  className={`relative w-[34px] h-8 sm:w-9 sm:h-[34px] rounded-full inline-flex items-center justify-center transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--text-primary)] ${
-                    isActive
-                      ? 'text-[var(--text-primary)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                  }`}
+                  className={sharedItemClass}
                 >
                   {item.icon}
                 </button>
-              </div>
-            );
-          })}
+              )}
+            </div>
+          );
+        })}
 
-          {/* 
-            ANIMATED HOVER INDICATOR
-            - A single small circular dot beneath the icons
-            - Smoothly follows cursor as it moves between icons
-            - Returns to the active route item when cursor leaves the capsule
-            - Exactly ONE dot at all times
-          */}
-          {indicatorLeft !== null && (
-            <span
-              aria-hidden="true"
-              className="absolute bottom-1 w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-[var(--text-primary)] pointer-events-none"
-              style={{
-                left: `${indicatorLeft}px`,
-                transform: 'translateX(-50%)',
-                opacity: isIndicatorVisible ? 1 : 0,
-                transition: 'left 220ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 150ms ease',
-              }}
-            />
-          )}
-        </div>
-      </nav>
-    </>
+        {/* 
+          ANIMATED HOVER INDICATOR
+          - A single small circular dot beneath the icons
+          - Smoothly follows cursor as it moves between icons
+          - Returns to the active route item when cursor leaves the capsule
+          - Exactly ONE dot at all times
+        */}
+        {indicatorLeft !== null && (
+          <span
+            aria-hidden="true"
+            className="absolute bottom-1 left-0 w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-[var(--text-primary)] pointer-events-none motion-reduce:transition-none"
+            style={{
+              transform: `translate3d(calc(${indicatorLeft}px - 50%), 0, 0)`,
+              opacity: isIndicatorVisible ? 1 : 0,
+              willChange: 'transform, opacity',
+              transition: hasInitializedIndicator
+                ? 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms cubic-bezier(0.22, 1, 0.36, 1)'
+                : 'opacity 180ms ease',
+            }}
+          />
+        )}
+      </div>
+    </nav>
   );
 };

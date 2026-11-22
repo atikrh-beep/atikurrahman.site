@@ -311,6 +311,30 @@ export function TechIcon({ iconKey, className = "w-4 h-4" }: { iconKey: string; 
           <path d="M9.5 13l7.5-7-5 8" stroke="#38BDF8" />
         </svg>
       );
+    case 'typescript':
+      return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="3" stroke="#3178C6" strokeWidth="1.8" fill="#3178C6" fillOpacity="0.14" />
+          <path d="M7 10h5M9.5 10v7" stroke="#3178C6" strokeWidth="1.8" />
+          <path d="M17 11.2c-.4-.7-1.1-1-1.9-1-1 0-1.7.6-1.7 1.4 0 .9.7 1.3 1.9 1.7 1.2.4 1.9.8 1.9 1.8 0 1-.8 1.7-2 1.7-1 0-1.8-.4-2.2-1.1" stroke="#3178C6" strokeWidth="1.7" />
+        </svg>
+      );
+    case 'react':
+      return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="#61DAFB" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="2" fill="#61DAFB" stroke="none" />
+          <ellipse cx="12" cy="12" rx="9" ry="3.8" />
+          <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(60 12 12)" />
+          <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(120 12 12)" />
+        </svg>
+      );
+    case 'nodejs':
+      return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="#339933" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 2.5 20.5 7.2v9.6L12 21.5 3.5 16.8V7.2Z" fill="#339933" fillOpacity="0.12" />
+          <path d="M9.5 14.5V9.5l5 5v-5" stroke="#3C873A" strokeWidth="1.8" />
+        </svg>
+      );
     default:
       return (
         <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">

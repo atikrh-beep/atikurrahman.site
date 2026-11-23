@@ -13,19 +13,19 @@ export const Footer: React.FC = () => {
   };
 
   const navLinkClass =
-    'text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors duration-150 focus:outline-none focus-visible:underline';
+    'text-[9.5px] min-[375px]:text-[10.5px] sm:text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors duration-150 focus:outline-none focus-visible:underline whitespace-nowrap shrink-0';
 
   return (
     <footer className="site-container pt-6 sm:pt-8 pb-28">
       <EndNote />
 
       {/* Minimalist Horizontal Footer Bar */}
-      <div className="mt-6 sm:mt-8 pt-5 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p className="font-normal text-[var(--text-muted)] tracking-tight text-xs leading-tight m-0 select-none">
+      <div className="mt-6 sm:mt-8 pt-5 border-t border-[var(--border-subtle)] flex flex-row items-center justify-between gap-2 sm:gap-4">
+        <p className="font-normal text-[var(--text-muted)] tracking-tight text-[9.5px] min-[375px]:text-[10.5px] sm:text-xs leading-tight m-0 select-none whitespace-nowrap shrink-0">
           © 2026 {FULL_NAME}
         </p>
 
-        <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-4 sm:gap-5">
+        <nav aria-label="Footer navigation" className="flex items-center gap-2 min-[375px]:gap-2.5 sm:gap-5 shrink-0">
           <a
             href="/"
             onClick={handleRouteNavigate('/')}

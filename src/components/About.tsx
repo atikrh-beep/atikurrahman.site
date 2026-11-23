@@ -22,7 +22,7 @@ export const About: React.FC = () => {
       <div className="space-y-6">
         {/* Refined Editorial Introduction */}
         <ScrollReveal variant="fade-up" delay={40} duration={700}>
-          <div className="max-w-2xl space-y-4 text-[15px] sm:text-base text-[var(--text-body)] leading-[1.8] font-normal tracking-[-0.005em]">
+          <div className="w-full space-y-4 text-[15px] sm:text-base text-[var(--text-body)] leading-[1.8] font-normal tracking-[-0.005em] text-pretty">
             <p className="m-0">
               I&apos;m a{' '}
               <span className="text-[var(--text-primary)] font-medium">

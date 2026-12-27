@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./assets/banner.svg" alt="atikurrahman.site: portfolio of Atikur Rahman" width="100%">
+<img src="./banner.svg" alt="atikurrahman.site: portfolio of Atikur Rahman" width="100%">
 
 **Exploring Computer Science, Problem Solving, AI & Innovative Technology**
 
@@ -18,7 +18,7 @@
 
 ---
 
-<img src="./assets/pipeline.svg" alt="Learn, code, build, connect" width="100%">
+<img src="./pipeline.svg" alt="Learn, code, build, connect" width="100%">
 
 ## 👋 About
 

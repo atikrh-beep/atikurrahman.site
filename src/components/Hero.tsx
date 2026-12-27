@@ -11,6 +11,7 @@ import {
   getPublicProfilePhoto 
 } from '../firebase.ts';
 import { onAuthStateChanged, User } from 'firebase/auth';
+import { useAuth } from '../context/AuthContext.tsx';
 
 /**
  * Resizes and compresses an image to an optimal lightweight JPEG (max 500px)
@@ -60,7 +61,8 @@ export const Hero: React.FC = () => {
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [canEdit, setCanEdit] = useState<boolean>(false);
+  const { isAdmin, editMode } = useAuth();
+  const canEdit = isAdmin && editMode;
   const [showMenu, setShowMenu] = useState<boolean>(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -73,36 +75,6 @@ export const Hero: React.FC = () => {
     });
     return () => unsubscribe();
   }, []);
-
-  // Determine whether editing controls should be accessible:
-  // - True in development / studio preview environment
-  // - True if URL contains ?edit=true or ?admin=true
-  // - True if logged in as admin
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const hostname = window.location.hostname;
-    const isDev =
-      hostname.includes('ais-dev') ||
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      import.meta.env.DEV;
-
-    const queryParams = new URLSearchParams(window.location.search);
-    const hasAdminQuery =
-      queryParams.has('edit') ||
-      queryParams.has('editor') ||
-      queryParams.has('admin');
-
-    if (hasAdminQuery) {
-      try {
-        localStorage.setItem('portfolio_editor_enabled', 'true');
-      } catch (_) {}
-    }
-
-    const hasStoredAuth = localStorage.getItem('portfolio_editor_enabled') === 'true';
-    setCanEdit(Boolean(isDev || hasAdminQuery || hasStoredAuth || isUserAdmin(currentUser)));
-  }, [currentUser]);
 
   // 1. PUBLIC REAL-TIME FETCH: Listen to Firestore Cloud Storage for profile photo
   useEffect(() => {

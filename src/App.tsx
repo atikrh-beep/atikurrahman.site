@@ -5,14 +5,19 @@
 
 import React from 'react';
 import { ThemeProvider } from './context/ThemeContext.tsx';
+import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { RouterProvider, useRouter } from './context/RouterContext.tsx';
 import { RevealProvider } from './context/RevealContext.tsx';
+import { ErrorBoundary } from './components/cms/ErrorBoundary.tsx';
 import { SiteHeader } from './components/SiteHeader.tsx';
 import { Hero } from './components/Hero.tsx';
 import { About } from './components/About.tsx';
 import { ProgrammingPage } from './components/ProgrammingPage.tsx';
 import { NotesPage } from './components/NotesPage.tsx';
 import { RoboticsPage } from './components/RoboticsPage.tsx';
+import { AchievementsPage } from './components/AchievementsPage.tsx';
+import { ResumePage } from './components/ResumePage.tsx';
+import { AdminPage } from './components/AdminPage.tsx';
 import { TechnologyStack } from './components/TechnologyStack.tsx';
 import { Achievements } from './components/Achievements.tsx';
 import { Skills } from './components/Skills.tsx';
@@ -22,6 +27,7 @@ import { AtmosphericCloudOverlay } from './components/AtmosphericCloudOverlay.ts
 
 function PortfolioContent() {
   const { activeRoute, navigate } = useRouter();
+  const { isAdminHost } = useAuth();
 
   return (
     <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-body)] selection:bg-[var(--text-primary)]/15 selection:text-[var(--text-primary)] transition-colors duration-500 relative">
@@ -30,7 +36,7 @@ function PortfolioContent() {
 
       {/* Main Content Area based on active route */}
       <main className="space-y-0 min-h-[calc(100vh-200px)]">
-        {activeRoute === 'home' && (
+        {(activeRoute === 'home' || (activeRoute === 'admin' && !isAdminHost)) && (
           <>
             <Hero />
             <About />
@@ -51,6 +57,18 @@ function PortfolioContent() {
         {activeRoute === 'robotics' && (
           <RoboticsPage onBackToHome={() => navigate('/')} />
         )}
+
+        {activeRoute === 'achievements' && (
+          <AchievementsPage onBackToHome={() => navigate('/')} />
+        )}
+
+        {activeRoute === 'resume' && (
+          <ResumePage onBackToHome={() => navigate('/')} />
+        )}
+
+        {activeRoute === 'admin' && isAdminHost && (
+          <AdminPage />
+        )}
       </main>
 
       {/* Minimal Two-Column Footer with End-of-Page Note */}
@@ -59,7 +77,7 @@ function PortfolioContent() {
       {/* Atmospheric Cloud / Mist Scroll Transition Overlay */}
       <AtmosphericCloudOverlay />
 
-      {/* Fixed Bottom Dock Navigation (Home | Notes | Code | IoT & Robotics | @) */}
+      {/* Fixed Bottom Dock Navigation */}
       <BottomNavigation />
     </div>
   );
@@ -67,12 +85,16 @@ function PortfolioContent() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <RouterProvider>
-        <RevealProvider>
-          <PortfolioContent />
-        </RevealProvider>
-      </RouterProvider>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <AuthProvider>
+          <RouterProvider>
+            <RevealProvider>
+              <PortfolioContent />
+            </RevealProvider>
+          </RouterProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }

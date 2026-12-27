@@ -7,77 +7,166 @@
       "properties": {
         "photoUrl": {
           "type": "string",
-          "description": "Public URL or persistent image data for profile photo"
+          "maxLength": 1000000,
+          "description": "Public URL or compressed image data for profile photo"
+        },
+        "storagePath": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Cloud Storage object path"
+        },
+        "storageType": {
+          "type": "string",
+          "enum": ["cloud_storage", "firestore_doc"]
         },
         "updatedAt": {
-          "type": "number",
-          "description": "Timestamp when profile was last updated"
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated"
         },
         "updatedBy": {
           "type": "string",
-          "description": "Email or UID of admin who updated the profile"
+          "maxLength": 120,
+          "description": "Email of admin who updated the profile"
         }
       },
       "required": ["updatedAt"]
     },
-    "Note": {
-      "title": "Note",
-      "description": "Technical study note and learning guide with ordered multi-format blocks",
+    "ResumeContent": {
+      "title": "Resume Content",
+      "description": "Latest portfolio resume PDF metadata and publication state",
       "type": "object",
       "properties": {
-        "title": { "type": "string" },
-        "slug": { "type": "string" },
-        "shortDescription": { "type": "string" },
-        "category": { "type": "string" },
-        "coverImage": { "type": "string" },
-        "blocks": { "type": "array" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "version": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "pdfUrl": { "type": "string", "maxLength": 2000 },
+        "storagePath": { "type": "string", "maxLength": 400 },
+        "fileName": { "type": "string", "maxLength": 240 },
+        "fileSize": { "type": "number" },
         "status": { "type": "string", "enum": ["draft", "published"] },
-        "createdAt": { "type": "number" },
-        "updatedAt": { "type": "number" },
-        "publishedAt": { "type": "number" },
-        "authorEmail": { "type": "string" }
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "maxLength": 128 }
       },
-      "required": ["title", "slug", "status", "createdAt", "updatedAt"]
+      "required": ["id", "title", "version", "status", "createdAt", "updatedAt", "createdBy"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "Technical study note and article with ordered text, image, and code blocks",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z0-9\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "shortDescription": { "type": "string", "maxLength": 600 },
+        "category": { "type": "string", "maxLength": 80 },
+        "tags": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 40 }, "description": "Up to 20 short topic tags" },
+        "coverImage": { "type": "string", "maxLength": 2000 },
+        "coverImagePath": { "type": "string", "maxLength": 400 },
+        "blocks": { "type": "array", "description": "Up to 80 ordered content blocks" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "slug", "title", "shortDescription", "category", "blocks", "status", "createdAt", "updatedAt", "createdBy"]
     },
     "RoboticsProject": {
       "title": "Robotics Project",
-      "description": "IoT, robotics, and hardware engineering build with ordered blocks and specifications",
+      "description": "IoT and robotics engineering project with components, connections, diagram settings, and 15 doc sections",
       "type": "object",
       "properties": {
-        "title": { "type": "string" },
-        "slug": { "type": "string" },
-        "shortDescription": { "type": "string" },
-        "fullDescription": { "type": "string" },
-        "category": { "type": "string" },
-        "period": { "type": "string" },
-        "difficulty": { "type": "string" },
-        "status": { "type": "string" },
-        "coverImage": { "type": "string" },
-        "hardware": { "type": "array" },
-        "software": { "type": "array" },
-        "circuitNotes": { "type": "string" },
-        "githubUrl": { "type": "string" },
-        "blocks": { "type": "array" },
-        "isPublished": { "type": "boolean" },
-        "createdAt": { "type": "number" },
-        "updatedAt": { "type": "number" },
-        "authorEmail": { "type": "string" }
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z0-9\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 80 },
+        "shortDescription": { "type": "string", "maxLength": 600 },
+        "fullDescription": { "type": "string", "maxLength": 6000 },
+        "projectStatus": { "type": "string", "enum": ["Planning", "In Progress", "Prototype", "Completed", "Archived"] },
+        "difficulty": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "period": { "type": "string", "maxLength": 80 },
+        "thumbnail": { "type": "string", "maxLength": 2000 },
+        "thumbnailPath": { "type": "string", "maxLength": 400 },
+        "gallery": { "type": "array" },
+        "githubUrl": { "type": "string", "maxLength": 1000 },
+        "documentationUrl": { "type": "string", "maxLength": 1000 },
+        "demoUrl": { "type": "string", "maxLength": 1000 },
+        "components": { "type": "array" },
+        "connections": { "type": "array" },
+        "diagramSettings": { "type": "object" },
+        "docSections": { "type": "array" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "maxLength": 128 }
       },
-      "required": ["title", "slug", "status", "isPublished", "createdAt", "updatedAt"]
+      "required": ["id", "slug", "title", "category", "shortDescription", "projectStatus", "difficulty", "components", "connections", "docSections", "status", "createdAt", "updatedAt", "createdBy"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "Verified achievement or certificate entry with optional image and PDF evidence",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "organization": { "type": "string", "maxLength": 160 },
+        "eventName": { "type": "string", "maxLength": 160 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Competitive Programming",
+            "Hackathons",
+            "Workshops",
+            "Academic Achievements",
+            "Technical Certifications",
+            "Robotics",
+            "Research",
+            "Other"
+          ]
+        },
+        "date": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "details": { "type": "string", "maxLength": 4000 },
+        "certificateImageUrl": { "type": "string", "maxLength": 2000 },
+        "certificateImagePath": { "type": "string", "maxLength": 400 },
+        "certificatePdfUrl": { "type": "string", "maxLength": 2000 },
+        "certificatePdfPath": { "type": "string", "maxLength": 400 },
+        "certificatePdfName": { "type": "string", "maxLength": 240 },
+        "verificationUrl": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "title", "organization", "category", "date", "status", "createdAt", "updatedAt", "createdBy"]
     }
   },
   "firestore": {
-    "/portfolio_content/{contentId}": {
+    "/portfolio_content/profile": {
       "schema": "ProfileContent",
-      "description": "Global portfolio configuration and public content documents"
+      "description": "Global portfolio profile photo configuration"
+    },
+    "/portfolio_content/resume": {
+      "schema": "ResumeContent",
+      "description": "Latest portfolio resume PDF metadata and publication state"
     },
     "/notes/{noteId}": {
       "schema": "Note",
-      "description": "Admin notes with ordered content blocks and draft/published states"
+      "description": "Notes with structured Markdown, image, and code blocks and draft/published visibility"
     },
     "/robotics_projects/{projectId}": {
       "schema": "RoboticsProject",
-      "description": "IoT & Robotics documented projects with hardware specs and ordered content blocks"
+      "description": "IoT & Robotics projects with components, connections, diagram settings, and 15 documentation sections"
+    },
+    "/achievements/{achievementId}": {
+      "schema": "Achievement",
+      "description": "Achievements and certificates with optional photo, PDF, and verification URL"
     }
   }
 }

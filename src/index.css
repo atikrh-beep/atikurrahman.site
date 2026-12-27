@@ -243,3 +243,27 @@ html.light .end-note-line {
     transition-delay: 0s;
   }
 }
+
+/* Interactive Engineering Diagram animations */
+@keyframes diagram-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.diagram-wire-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: diagram-draw 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diagram-wire-draw {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+}

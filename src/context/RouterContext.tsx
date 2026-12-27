@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
-export type AppRoute = 'home' | 'notes' | 'code' | 'robotics';
+export type AppRoute = 'home' | 'notes' | 'code' | 'robotics' | 'achievements' | 'resume' | 'admin';
 
 interface RouterContextType {
   pathname: string;
@@ -37,7 +37,6 @@ export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const navigate = useCallback((to: string) => {
     if (typeof window === 'undefined') return;
 
-    // Normal path navigation
     if (to !== window.location.pathname) {
       window.history.pushState({}, '', to);
       setPathname(to);
@@ -47,26 +46,32 @@ export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, []);
 
-  // Compute active high-level route and optional project/note slug
-  const normalized = pathname.toLowerCase();
+  // Preserve exact slug casing from original pathname (case-insensitive prefix matching)
+  const lower = pathname.toLowerCase();
   let activeRoute: AppRoute = 'home';
   let noteSlug: string | null = null;
   let roboticsSlug: string | null = null;
 
-  if (normalized.startsWith('/notes')) {
+  if (lower.startsWith('/admin')) {
+    activeRoute = 'admin';
+  } else if (lower.startsWith('/notes')) {
     activeRoute = 'notes';
-    const match = normalized.match(/^\/notes\/([^/?#]+)/);
+    const match = pathname.match(/^\/notes\/([^/?#]+)/i);
     if (match) {
-      noteSlug = match[1];
+      noteSlug = decodeURIComponent(match[1]);
     }
-  } else if (normalized.startsWith('/code') || normalized.startsWith('/programming')) {
+  } else if (lower.startsWith('/code') || lower.startsWith('/programming')) {
     activeRoute = 'code';
-  } else if (normalized.startsWith('/robotics')) {
+  } else if (lower.startsWith('/robotics')) {
     activeRoute = 'robotics';
-    const match = normalized.match(/^\/robotics\/([^/?#]+)/);
+    const match = pathname.match(/^\/robotics\/([^/?#]+)/i);
     if (match) {
-      roboticsSlug = match[1];
+      roboticsSlug = decodeURIComponent(match[1]);
     }
+  } else if (lower.startsWith('/achievements')) {
+    activeRoute = 'achievements';
+  } else if (lower.startsWith('/resume')) {
+    activeRoute = 'resume';
   } else {
     activeRoute = 'home';
   }

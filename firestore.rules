@@ -1,29 +1,301 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /portfolio_content/{contentId} {
-      allow read: if true;
-      allow write: if false;
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Hardened Primitives ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'www.atik9909@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 1 && slug.size() <= 128 && slug.matches('^[a-z0-9\\-]+$');
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidNullableString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isSafeOptionalUrl(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == ''
+        || (data[field] is string
+            && data[field].size() <= maxLen
+            && (data[field].matches('^https://.*')
+                || data[field].matches('^http://.*')
+                || data[field].matches('^/.*')));
+    }
+
+    function isValidStatus(status) {
+      return status == 'draft' || status == 'published';
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidProfile(data) {
+      return data.keys().hasAll(['updatedAt'])
+        && data.keys().hasOnly(['photoUrl', 'storagePath', 'storageType', 'updatedAt', 'updatedBy'])
+        && isValidNullableString(data, 'photoUrl', 1000000)
+        && isValidNullableString(data, 'storagePath', 400)
+        && (!('storageType' in data) || data.storageType == 'cloud_storage' || data.storageType == 'firestore_doc')
+        && isOptionalString(data, 'updatedBy', 120)
+        && (data.updatedAt is timestamp || data.updatedAt is number);
+    }
+
+    function isValidResume(data) {
+      return data.keys().hasAll(['id', 'title', 'version', 'status', 'createdAt', 'updatedAt', 'createdBy'])
+        && data.keys().hasOnly([
+          'id', 'title', 'version', 'description', 'pdfUrl', 'storagePath',
+          'fileName', 'fileSize', 'status', 'createdAt', 'updatedAt', 'publishedAt', 'createdBy'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.version is string && data.version.size() >= 1 && data.version.size() <= 60
+        && isOptionalString(data, 'description', 1000)
+        && isSafeOptionalUrl(data, 'pdfUrl', 2000)
+        && isOptionalString(data, 'storagePath', 400)
+        && isOptionalString(data, 'fileName', 240)
+        && (!('fileSize' in data) || (data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 15000000))
+        && isValidStatus(data.status)
+        && data.createdBy is string && data.createdBy == request.auth.uid && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('publishedAt' in data) || data.publishedAt == null || data.publishedAt is timestamp);
+    }
+
+    function isValidNote(data, noteId) {
+      return data.keys().hasAll([
+          'id', 'slug', 'title', 'shortDescription', 'category',
+          'blocks', 'status', 'createdAt', 'updatedAt', 'createdBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'slug', 'title', 'shortDescription', 'category', 'tags',
+          'coverImage', 'coverImagePath', 'blocks', 'status',
+          'createdAt', 'updatedAt', 'publishedAt', 'createdBy'
+        ])
+        && isValidId(data.id) && data.id == noteId
+        && isValidSlug(data.slug)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.shortDescription is string && data.shortDescription.size() <= 600
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && (!('tags' in data) || (data.tags is list && data.tags.size() <= 20 && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 40))))
+        && isSafeOptionalUrl(data, 'coverImage', 2000)
+        && isOptionalString(data, 'coverImagePath', 400)
+        && data.blocks is list && data.blocks.size() <= 80
+        && (data.blocks.size() == 0 || data.blocks[0] is map)
+        && isValidStatus(data.status)
+        && data.createdBy is string && data.createdBy == request.auth.uid && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('publishedAt' in data) || data.publishedAt == null || data.publishedAt is timestamp);
+    }
+
+    function isValidRoboticsProject(data, projectId) {
+      return data.keys().hasAll([
+          'id', 'slug', 'title', 'category', 'shortDescription',
+          'projectStatus', 'difficulty', 'components', 'connections',
+          'docSections', 'status', 'createdAt', 'updatedAt', 'createdBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'slug', 'title', 'category', 'shortDescription', 'fullDescription',
+          'projectStatus', 'difficulty', 'period', 'thumbnail', 'thumbnailPath',
+          'gallery', 'githubUrl', 'documentationUrl', 'demoUrl',
+          'components', 'connections', 'diagramSettings', 'docSections',
+          'status', 'createdAt', 'updatedAt', 'publishedAt', 'createdBy'
+        ])
+        && isValidId(data.id) && data.id == projectId
+        && isValidSlug(data.slug)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.shortDescription is string && data.shortDescription.size() <= 600
+        && isOptionalString(data, 'fullDescription', 6000)
+        && data.projectStatus in ['Planning', 'In Progress', 'Prototype', 'Completed', 'Archived']
+        && data.difficulty in ['Beginner', 'Intermediate', 'Advanced']
+        && isOptionalString(data, 'period', 80)
+        && isSafeOptionalUrl(data, 'thumbnail', 2000)
+        && isOptionalString(data, 'thumbnailPath', 400)
+        && (!('gallery' in data) || (data.gallery is list && data.gallery.size() <= 30 && (data.gallery.size() == 0 || data.gallery[0] is map)))
+        && isSafeOptionalUrl(data, 'githubUrl', 1000)
+        && isSafeOptionalUrl(data, 'documentationUrl', 1000)
+        && isSafeOptionalUrl(data, 'demoUrl', 1000)
+        && data.components is list && data.components.size() <= 60
+        && (data.components.size() == 0 || data.components[0] is map)
+        && data.connections is list && data.connections.size() <= 160
+        && (data.connections.size() == 0 || data.connections[0] is map)
+        && (!('diagramSettings' in data) || data.diagramSettings is map)
+        && data.docSections is list && data.docSections.size() <= 30
+        && (data.docSections.size() == 0 || data.docSections[0] is map)
+        && isValidStatus(data.status)
+        && data.createdBy is string && data.createdBy == request.auth.uid && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('publishedAt' in data) || data.publishedAt == null || data.publishedAt is timestamp);
+    }
+
+    function isValidAchievement(data, achievementId) {
+      return data.keys().hasAll([
+          'id', 'title', 'organization', 'category', 'date',
+          'status', 'createdAt', 'updatedAt', 'createdBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'organization', 'eventName', 'category', 'date',
+          'description', 'details', 'certificateImageUrl', 'certificateImagePath',
+          'certificatePdfUrl', 'certificatePdfPath', 'certificatePdfName',
+          'verificationUrl', 'status', 'createdAt', 'updatedAt', 'publishedAt', 'createdBy'
+        ])
+        && isValidId(data.id) && data.id == achievementId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.organization is string && data.organization.size() >= 1 && data.organization.size() <= 160
+        && isOptionalString(data, 'eventName', 160)
+        && data.category in [
+          'Competitive Programming',
+          'Hackathons',
+          'Workshops',
+          'Academic Achievements',
+          'Technical Certifications',
+          'Robotics',
+          'Research',
+          'Other'
+        ]
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 40
+        && isOptionalString(data, 'description', 1200)
+        && isOptionalString(data, 'details', 4000)
+        && isSafeOptionalUrl(data, 'certificateImageUrl', 2000)
+        && isOptionalString(data, 'certificateImagePath', 400)
+        && isSafeOptionalUrl(data, 'certificatePdfUrl', 2000)
+        && isOptionalString(data, 'certificatePdfPath', 400)
+        && isOptionalString(data, 'certificatePdfName', 240)
+        && isSafeOptionalUrl(data, 'verificationUrl', 1000)
+        && isValidStatus(data.status)
+        && data.createdBy is string && data.createdBy == request.auth.uid && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('publishedAt' in data) || data.publishedAt == null || data.publishedAt is timestamp);
+    }
+
+    // ---- Collection Rules ----
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    match /portfolio_content/profile {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidProfile(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /portfolio_content/resume {
+      allow get: if isAdmin() || (resource != null && existing().status == 'published');
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidResume(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidResume(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'version', 'description', 'pdfUrl', 'storagePath',
+          'fileName', 'fileSize', 'status', 'updatedAt', 'publishedAt'
+        ]);
+      allow delete: if isAdmin();
     }
 
     match /notes/{noteId} {
-      allow read: if true;
-      allow write: if false;
+      allow get: if isValidId(noteId) && (isAdmin() || (resource != null && existing().status == 'published'));
+      allow list: if isAdmin() || resource.data.status == 'published';
+      allow create: if isAdmin()
+        && isValidId(noteId)
+        && isValidNote(incoming(), noteId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(noteId)
+        && isValidNote(incoming(), noteId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'shortDescription', 'category', 'tags',
+          'coverImage', 'coverImagePath', 'blocks', 'status',
+          'updatedAt', 'publishedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(noteId);
     }
 
     match /robotics_projects/{projectId} {
-      allow read: if true;
-      allow write: if false;
+      allow get: if isValidId(projectId) && (isAdmin() || (resource != null && existing().status == 'published'));
+      allow list: if isAdmin() || resource.data.status == 'published';
+      allow create: if isAdmin()
+        && isValidId(projectId)
+        && isValidRoboticsProject(incoming(), projectId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(projectId)
+        && isValidRoboticsProject(incoming(), projectId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'category', 'shortDescription', 'fullDescription',
+          'projectStatus', 'difficulty', 'period', 'thumbnail', 'thumbnailPath',
+          'gallery', 'githubUrl', 'documentationUrl', 'demoUrl',
+          'components', 'connections', 'diagramSettings', 'docSections',
+          'status', 'updatedAt', 'publishedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(projectId);
     }
 
-    match /test/connection {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    match /{document=**} {
-      allow read: if true;
-      allow write: if false;
+    match /achievements/{achievementId} {
+      allow get: if isValidId(achievementId) && (isAdmin() || (resource != null && existing().status == 'published'));
+      allow list: if isAdmin() || resource.data.status == 'published';
+      allow create: if isAdmin()
+        && isValidId(achievementId)
+        && isValidAchievement(incoming(), achievementId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(achievementId)
+        && isValidAchievement(incoming(), achievementId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'organization', 'eventName', 'category', 'date',
+          'description', 'details', 'certificateImageUrl', 'certificateImagePath',
+          'certificatePdfUrl', 'certificatePdfPath', 'certificatePdfName',
+          'verificationUrl', 'status', 'updatedAt', 'publishedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(achievementId);
     }
   }
 }

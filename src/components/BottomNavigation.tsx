@@ -4,12 +4,14 @@ import {
   Clipboard,
   Code,
   Laptop,
+  Award,
+  FileText,
   AtSign,
 } from 'lucide-react';
 
 // Geometric pentagon-shaped house outline without door or interior lines
 const PentagonHouseIcon: React.FC<{ className?: string; strokeWidth?: number }> = ({
-  className = 'w-[17px] h-[17px] sm:w-[18px] sm:h-[18px]',
+  className = 'w-[16px] h-[16px] sm:w-[18px] sm:h-[18px]',
   strokeWidth = 1.8,
 }) => (
   <svg
@@ -33,6 +35,7 @@ interface NavItemConfig {
   tooltip: string;
   icon: React.ReactNode;
   routeMatch?: AppRoute;
+  path?: string;
 }
 
 const CONTACT_EMAIL_HREF = 'mailto:www.atik9909@gmail.com?subject=Email';
@@ -47,54 +50,70 @@ export const BottomNavigation: React.FC = () => {
   const [isIndicatorVisible, setIsIndicatorVisible] = useState<boolean>(false);
   const [hasInitializedIndicator, setHasInitializedIndicator] = useState<boolean>(false);
 
-  // Exactly five icons in required order:
-  // 1. Home (Pentagon-shaped house silhouette)
+  // Exact required 7-item order:
+  // 1. Home
   // 2. Notes
   // 3. Code
-  // 4. IoT & Robotics (Laptop)
-  // 5. Contact (@)
+  // 4. IoT & Robotics
+  // 5. Achievements & Certificates
+  // 6. Resume
+  // 7. Contact
   const navItems: NavItemConfig[] = [
     {
       id: 'home',
       tooltip: 'Home',
       routeMatch: 'home',
-      icon: <PentagonHouseIcon className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px]" strokeWidth={1.8} />,
+      path: '/',
+      icon: <PentagonHouseIcon className="w-[16px] h-[16px] sm:w-[18px] sm:h-[18px]" strokeWidth={1.8} />,
     },
     {
       id: 'notes',
       tooltip: 'Notes',
       routeMatch: 'notes',
-      icon: <Clipboard className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px]" strokeWidth={1.8} />,
+      path: '/notes',
+      icon: <Clipboard className="w-[16px] h-[16px] sm:w-[18px] sm:h-[18px]" strokeWidth={1.8} />,
     },
     {
       id: 'code',
       tooltip: 'Code',
       routeMatch: 'code',
-      icon: <Code className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px]" strokeWidth={1.8} />,
+      path: '/code',
+      icon: <Code className="w-[16px] h-[16px] sm:w-[18px] sm:h-[18px]" strokeWidth={1.8} />,
     },
     {
       id: 'robotics',
       tooltip: 'IoT & Robotics',
       routeMatch: 'robotics',
-      icon: <Laptop className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px]" strokeWidth={1.8} />,
+      path: '/robotics',
+      icon: <Laptop className="w-[16px] h-[16px] sm:w-[18px] sm:h-[18px]" strokeWidth={1.8} />,
+    },
+    {
+      id: 'achievements',
+      tooltip: 'Achievements & Certificates',
+      routeMatch: 'achievements',
+      path: '/achievements',
+      icon: <Award className="w-[16px] h-[16px] sm:w-[18px] sm:h-[18px]" strokeWidth={1.8} />,
+    },
+    {
+      id: 'resume',
+      tooltip: 'Resume',
+      routeMatch: 'resume',
+      path: '/resume',
+      icon: <FileText className="w-[16px] h-[16px] sm:w-[18px] sm:h-[18px]" strokeWidth={1.8} />,
     },
     {
       id: 'contact',
       tooltip: 'Contact',
-      icon: <AtSign className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px]" strokeWidth={1.8} />,
+      icon: <AtSign className="w-[16px] h-[16px] sm:w-[18px] sm:h-[18px]" strokeWidth={1.8} />,
     },
   ];
 
-  // Active route target
-  const activeTarget: NavTarget | null =
-    activeRoute === 'home' || activeRoute === 'notes' || activeRoute === 'code' || activeRoute === 'robotics'
-      ? activeRoute
-      : null;
+  const activeTarget: NavTarget | null = navItems.some((item) => item.routeMatch === activeRoute)
+    ? activeRoute
+    : null;
 
-  // The indicator smoothly follows the hovered icon, returning to the active icon on mouse leave
   const currentTarget: NavTarget | null = hoveredItem || activeTarget;
 
-  // Compute horizontal center position of the single circular indicator dot inside dock padding box
   const updateDotPosition = useCallback(() => {
     const dockEl = dockRef.current;
     if (!currentTarget || !dockEl) {
@@ -102,19 +121,7 @@ export const BottomNavigation: React.FC = () => {
       return;
     }
 
-    const targetIndex =
-      currentTarget === 'home'
-        ? 0
-        : currentTarget === 'notes'
-          ? 1
-          : currentTarget === 'code'
-            ? 2
-            : currentTarget === 'robotics'
-              ? 3
-              : currentTarget === 'contact'
-                ? 4
-                : -1;
-
+    const targetIndex = navItems.findIndex((item) => item.id === currentTarget);
     if (targetIndex !== -1) {
       const buttonEl = itemRefs.current[targetIndex];
       if (buttonEl) {
@@ -154,38 +161,21 @@ export const BottomNavigation: React.FC = () => {
     };
   }, [updateDotPosition]);
 
-  const handleRouteClick = (item: NavItemConfig) => {
-    switch (item.id) {
-      case 'home':
-        navigate('/');
-        break;
-      case 'notes':
-        navigate('/notes');
-        break;
-      case 'code':
-        navigate('/code');
-        break;
-      case 'robotics':
-        navigate('/robotics');
-        break;
-    }
-  };
-
   return (
     <nav
       role="navigation"
       aria-label="Floating Navigation Capsule"
-      className="fixed bottom-5 sm:bottom-6 left-1/2 z-50 select-none pointer-events-auto -translate-x-1/2"
+      className="fixed bottom-4 sm:bottom-6 left-1/2 z-50 select-none pointer-events-auto -translate-x-1/2 max-w-[calc(100vw-1rem)]"
     >
-      <div 
+      <div
         ref={dockRef}
         onMouseLeave={() => setHoveredItem(null)}
-        className="relative flex items-center gap-2 sm:gap-3 px-3.5 py-1 sm:px-4 sm:py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 backdrop-blur-md shadow-lg shadow-black/20"
+        className="relative flex items-center gap-1 min-[375px]:gap-1.5 sm:gap-2.5 px-2.5 min-[375px]:px-3 sm:px-4 py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 backdrop-blur-md shadow-lg shadow-black/20"
       >
         {navItems.map((item, index) => {
           const isActive = item.routeMatch && activeRoute === item.routeMatch;
           const isHovered = hoveredItem === item.id;
-          const sharedItemClass = `relative w-[34px] h-8 sm:w-9 sm:h-[34px] rounded-full inline-flex items-center justify-center transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--text-primary)] ${
+          const sharedItemClass = `relative w-8 h-8 sm:w-9 sm:h-[34px] rounded-full inline-flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--text-primary)] ${
             isActive
               ? 'text-[var(--text-primary)]'
               : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -193,11 +183,10 @@ export const BottomNavigation: React.FC = () => {
 
           return (
             <div key={item.id} className="relative flex flex-col items-center">
-              {/* Elegant plain text tooltip above hovered icon */}
               {isHovered && (
                 <div
                   role="tooltip"
-                  className="absolute -top-7 sm:-top-8 left-1/2 -translate-x-1/2 text-[11px] font-mono font-medium tracking-tight text-[var(--text-primary)] pointer-events-none whitespace-nowrap animate-fade-in drop-shadow-sm select-none"
+                  className="absolute -top-7 sm:-top-8 left-1/2 -translate-x-1/2 px-1.5 py-0.5 text-[11px] font-mono font-medium tracking-tight text-[var(--text-primary)] bg-[var(--bg-surface)]/90 rounded border border-[var(--border-subtle)] pointer-events-none whitespace-nowrap animate-fade-in shadow-sm select-none"
                 >
                   {item.tooltip}
                 </div>
@@ -224,12 +213,13 @@ export const BottomNavigation: React.FC = () => {
                     itemRefs.current[index] = el;
                   }}
                   type="button"
-                  onClick={() => handleRouteClick(item)}
+                  onClick={() => item.path && navigate(item.path)}
                   onMouseEnter={() => setHoveredItem(item.id)}
                   onMouseMove={() => setHoveredItem(item.id)}
                   onFocus={() => setHoveredItem(item.id)}
                   onBlur={() => setHoveredItem(null)}
                   aria-label={item.tooltip}
+                  aria-current={isActive ? 'page' : undefined}
                   className={sharedItemClass}
                 >
                   {item.icon}
@@ -239,13 +229,6 @@ export const BottomNavigation: React.FC = () => {
           );
         })}
 
-        {/* 
-          ANIMATED HOVER INDICATOR
-          - A single small circular dot beneath the icons
-          - Smoothly follows cursor as it moves between icons
-          - Returns to the active route item when cursor leaves the capsule
-          - Exactly ONE dot at all times
-        */}
         {indicatorLeft !== null && (
           <span
             aria-hidden="true"

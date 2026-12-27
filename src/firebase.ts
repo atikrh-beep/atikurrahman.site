@@ -1,24 +1,23 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { 
-  getFirestore, 
-  doc, 
-  getDoc, 
-  setDoc, 
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
   getDocFromServer,
-  onSnapshot 
+  onSnapshot,
 } from 'firebase/firestore';
-import { 
-  getAuth, 
-  GoogleAuthProvider, 
-  onAuthStateChanged,
-  User 
+import {
+  getAuth,
+  GoogleAuthProvider,
+  User,
 } from 'firebase/auth';
 import {
   getStorage,
   ref,
   uploadString,
   getDownloadURL,
-  deleteObject
+  deleteObject,
 } from 'firebase/storage';
 import firebaseConfig from '../firebase-applet-config.json';
 
@@ -26,9 +25,93 @@ import firebaseConfig from '../firebase-applet-config.json';
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
 // Initialize Firestore with explicit database ID
-export const db = firebaseConfig.firestoreDatabaseId 
+export const db = firebaseConfig.firestoreDatabaseId
   ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
   : getFirestore(app);
+
+// Structured Error Handling per Firebase Integration Specification
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error:', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+export function extractFriendlyFirebaseError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  try {
+    const parsed = JSON.parse(raw) as { error?: string };
+    if (parsed?.error) {
+      if (parsed.error.includes('Quota exceeded')) {
+        return 'Firestore daily free-tier quota exceeded. Quota resets at midnight Pacific.';
+      }
+      if (parsed.error.includes('permission-denied') || parsed.error.includes('Missing or insufficient permissions')) {
+        return 'Permission denied by Firebase Security Rules. Sign in at /admin with the verified administrator account.';
+      }
+      return parsed.error;
+    }
+  } catch {
+    // Plain error message
+  }
+  if (raw.includes('Quota exceeded')) {
+    return 'Firestore daily free-tier quota exceeded. Quota resets at midnight Pacific.';
+  }
+  if (raw.includes('permission-denied') || raw.includes('Missing or insufficient permissions')) {
+    return 'Permission denied by Firebase Security Rules.';
+  }
+  if (raw.includes('storage/unauthorized')) {
+    return 'Upload denied by Firebase Storage rules. Verify Storage rules and signed-in admin account.';
+  }
+  if (raw.includes('storage/object-not-found')) {
+    return 'File was not found in Firebase Storage.';
+  }
+  return raw || 'An unexpected Firebase error occurred.';
+}
 
 // Test Firestore connection on boot
 async function testConnection() {
@@ -49,71 +132,21 @@ export const storage = getStorage(app, firebaseConfig.storageBucket);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
-  prompt: 'select_account'
+  prompt: 'select_account',
 });
 
-export const ADMIN_EMAILS = [
-  'www.atik9909@gmail.com',
-  'atik9909@gmail.com',
-  'atikurrahman@gmail.com'
-];
+// Sole authorized administrator account (mirrored verbatim in firestore.rules and storage.rules)
+export const ADMIN_EMAIL = 'www.atik9909@gmail.com';
 
 export const isUserAdmin = (user: User | null): boolean => {
-  if (!user || !user.email) return false;
-  const email = user.email.toLowerCase().trim();
-  return (
-    email.includes('atik9909@gmail.com') ||
-    email === 'www.atik9909@gmail.com' ||
-    email === 'atik9909@gmail.com' ||
-    email === 'atikurrahman@gmail.com'
-  );
+  if (!user || !user.email || !user.emailVerified) return false;
+  return user.email.toLowerCase().trim() === ADMIN_EMAIL;
 };
-
-/**
- * Checks whether the current session is an admin panel or authorized admin user.
- */
-export function checkIsAdminContext(): boolean {
-  if (typeof window === 'undefined') return false;
-
-  // 1. Authenticated Firebase admin user
-  if (auth.currentUser && isUserAdmin(auth.currentUser)) {
-    return true;
-  }
-
-  // 2. Explicit admin URL parameters or stored admin session
-  try {
-    const queryParams = new URLSearchParams(window.location.search);
-    if (
-      queryParams.has('admin') ||
-      queryParams.has('edit') ||
-      queryParams.has('editor')
-    ) {
-      return true;
-    }
-
-    if (localStorage.getItem('portfolio_editor_enabled') === 'true') {
-      return true;
-    }
-  } catch (_) {}
-
-  // 3. Dev / Studio preview environment
-  const hostname = window.location.hostname;
-  if (
-    hostname.includes('ais-dev') ||
-    hostname === 'localhost' ||
-    hostname === '127.0.0.1' ||
-    import.meta.env.DEV
-  ) {
-    return true;
-  }
-
-  return false;
-}
 
 // Global Cloud Portfolio Profile Schema
 export interface CloudProfileContent {
   photoUrl: string | null;
-  storagePath?: string;
+  storagePath?: string | null;
   storageType?: 'cloud_storage' | 'firestore_doc';
   updatedAt: number;
   updatedBy?: string;
@@ -125,14 +158,14 @@ const LOCAL_CACHE_KEY = 'portfolio_cached_profile_photo';
 
 /**
  * Publicly fetches latest profile photo from Firestore cloud database.
- * Accessible by ANY visitor, browser, or device.
  */
 export async function getPublicProfilePhoto(): Promise<string | null> {
-  // First check localStorage for immediate instant rendering
   try {
     const cached = localStorage.getItem(LOCAL_CACHE_KEY);
     if (cached) return cached;
-  } catch (_) {}
+  } catch {
+    // Ignore storage access errors
+  }
 
   try {
     const docRef = doc(db, PROFILE_DOC_PATH, PROFILE_DOC_ID);
@@ -142,7 +175,9 @@ export async function getPublicProfilePhoto(): Promise<string | null> {
       if (data.photoUrl) {
         try {
           localStorage.setItem(LOCAL_CACHE_KEY, data.photoUrl);
-        } catch (_) {}
+        } catch {
+          // Ignore storage quota errors
+        }
         return data.photoUrl;
       }
     }
@@ -154,84 +189,91 @@ export async function getPublicProfilePhoto(): Promise<string | null> {
 
 /**
  * Subscribes to real-time updates for the public profile photo from Firestore.
- * Updates instantly for all active viewers when a new picture is saved.
  */
 export function subscribeToPublicProfilePhoto(callback: (url: string | null) => void): () => void {
   const docRef = doc(db, PROFILE_DOC_PATH, PROFILE_DOC_ID);
-  return onSnapshot(docRef, (snap) => {
-    if (snap.exists()) {
-      const data = snap.data() as CloudProfileContent;
-      const url = data.photoUrl || null;
-      if (url) {
-        try {
-          localStorage.setItem(LOCAL_CACHE_KEY, url);
-        } catch (_) {}
+  return onSnapshot(
+    docRef,
+    (snap) => {
+      if (snap.exists()) {
+        const data = snap.data() as CloudProfileContent;
+        const url = data.photoUrl || null;
+        if (url) {
+          try {
+            localStorage.setItem(LOCAL_CACHE_KEY, url);
+          } catch {
+            // Ignore cache errors
+          }
+        } else {
+          try {
+            localStorage.removeItem(LOCAL_CACHE_KEY);
+          } catch {
+            // Ignore cache errors
+          }
+        }
+        callback(url);
       } else {
-        try {
-          localStorage.removeItem(LOCAL_CACHE_KEY);
-        } catch (_) {}
+        callback(null);
       }
-      callback(url);
-    } else {
-      callback(null);
+    },
+    (err) => {
+      console.warn('Real-time profile listener notice:', err);
     }
-  }, (err) => {
-    console.warn('Real-time profile listener notice:', err);
-  });
+  );
 }
 
 /**
- * Fast, automatic save to Firebase Cloud:
- * 1. Saves directly to Firestore document for sub-second persistence
- * 2. Attempts Cloud Storage in background without blocking
- * 3. Immediately updates local cache so UI is instantaneous
+ * Saves profile photo to Firebase Cloud (Storage + Firestore metadata).
+ * Requires verified admin authentication enforced by Security Rules.
  */
 export async function uploadAndSavePhoto(
   dataUrl: string,
   user?: User | null
 ): Promise<{ photoUrl: string; storageType: 'cloud_storage' | 'firestore_doc' }> {
+  if (!user || !isUserAdmin(user)) {
+    throw new Error('Only the verified administrator can update the profile photo.');
+  }
+
   let finalPhotoUrl = dataUrl;
   let storageType: 'cloud_storage' | 'firestore_doc' = 'firestore_doc';
   let storagePath: string | undefined;
 
-  // Immediate local cache for zero delay
-  try {
-    localStorage.setItem(LOCAL_CACHE_KEY, dataUrl);
-  } catch (_) {}
-
-  // 1. Fast parallel attempt for Firebase Cloud Storage (max 1.5s timeout)
   try {
     const storageRef = ref(storage, `profile/photo_${Date.now()}.jpg`);
     const uploadPromise = uploadString(storageRef, dataUrl, 'data_url');
     const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('Storage timeout')), 1500)
+      setTimeout(() => reject(new Error('Storage timeout')), 4000)
     );
     await Promise.race([uploadPromise, timeoutPromise]);
     finalPhotoUrl = await getDownloadURL(storageRef);
     storageType = 'cloud_storage';
     storagePath = storageRef.fullPath;
   } catch {
-    // If Cloud Storage is not configured or slow, store the compressed photo directly in Firestore
     storageType = 'firestore_doc';
     finalPhotoUrl = dataUrl;
   }
 
-  // 2. Save directly to persistent Firestore cloud database
+  const docPath = `${PROFILE_DOC_PATH}/${PROFILE_DOC_ID}`;
   const docRef = doc(db, PROFILE_DOC_PATH, PROFILE_DOC_ID);
   const payload: CloudProfileContent = {
     photoUrl: finalPhotoUrl,
     storageType,
     ...(storagePath ? { storagePath } : {}),
     updatedAt: Date.now(),
-    updatedBy: user?.email || 'www.atik9909@gmail.com'
+    updatedBy: user.email || ADMIN_EMAIL,
   };
 
-  await setDoc(docRef, payload, { merge: true });
+  try {
+    await setDoc(docRef, payload, { merge: true });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, docPath);
+  }
 
-  // Update cached photo URL if storage URL was generated
   try {
     localStorage.setItem(LOCAL_CACHE_KEY, finalPhotoUrl);
-  } catch (_) {}
+  } catch {
+    // Ignore cache errors
+  }
 
   return { photoUrl: finalPhotoUrl, storageType };
 }
@@ -240,12 +282,19 @@ export async function uploadAndSavePhoto(
  * Removes photo from persistent cloud database and storage.
  */
 export async function removePublicProfilePhoto(user?: User | null): Promise<void> {
+  if (!user || !isUserAdmin(user)) {
+    throw new Error('Only the verified administrator can remove the profile photo.');
+  }
+
   try {
     localStorage.removeItem(LOCAL_CACHE_KEY);
-  } catch (_) {}
+  } catch {
+    // Ignore cache errors
+  }
 
+  const docPath = `${PROFILE_DOC_PATH}/${PROFILE_DOC_ID}`;
   const docRef = doc(db, PROFILE_DOC_PATH, PROFILE_DOC_ID);
-  
+
   try {
     const snap = await getDoc(docRef);
     if (snap.exists()) {
@@ -255,12 +304,22 @@ export async function removePublicProfilePhoto(user?: User | null): Promise<void
         await deleteObject(storageRef).catch(() => {});
       }
     }
-  } catch (_) {}
+  } catch {
+    // Continue reset
+  }
 
-  await setDoc(docRef, {
-    photoUrl: null,
-    storagePath: null,
-    updatedAt: Date.now(),
-    updatedBy: user?.email || 'www.atik9909@gmail.com'
-  }, { merge: true });
+  try {
+    await setDoc(
+      docRef,
+      {
+        photoUrl: null,
+        storagePath: null,
+        updatedAt: Date.now(),
+        updatedBy: user.email || ADMIN_EMAIL,
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, docPath);
+  }
 }

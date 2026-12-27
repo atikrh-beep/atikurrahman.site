@@ -2,9 +2,11 @@ import React from 'react';
 import { FULL_NAME } from '../data/portfolioData.ts';
 import { EndNote } from './EndNote.tsx';
 import { useRouter } from '../context/RouterContext.tsx';
+import { useAuth } from '../context/AuthContext.tsx';
 
 export const Footer: React.FC = () => {
   const { activeRoute, navigate } = useRouter();
+  const { isAdmin, isAdminHost } = useAuth();
 
   const handleRouteNavigate = (path: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -60,6 +62,18 @@ export const Footer: React.FC = () => {
           </a>
         </nav>
       </div>
+
+      {isAdminHost && !isAdmin && (
+        <div className="mt-3 flex justify-end">
+          <a
+            href="/admin"
+            onClick={handleRouteNavigate('/admin')}
+            className="text-[10px] font-mono text-[var(--text-muted)]/60 hover:text-[var(--text-primary)] transition-colors duration-150 focus:outline-none focus-visible:underline"
+          >
+            Admin sign in
+          </a>
+        </div>
+      )}
     </footer>
   );
 };

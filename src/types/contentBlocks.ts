@@ -47,6 +47,7 @@ export interface CodeBlock extends BaseBlock {
   code: string;
   language?: string;
   filename?: string;
+  description?: string;
 }
 
 export interface TechnicalSpecsBlock extends BaseBlock {
